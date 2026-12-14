@@ -1,4 +1,5 @@
-// Starts the whole stack: API (node, embedded SQLite) and Angular dev server.
+// Starts the whole stack: API (node, embedded SQLite) and the screen.
+// npm run dev: development, ng serve on 127.0.0.1 only. npm run dev:lan: production for other computers.
 import {spawn,spawnSync} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import os from 'node:os';
@@ -27,9 +28,21 @@ function run(name,cwd,script='start'){
 function shutdown(code){for(const p of children)if(p.exitCode===null)spawnSync('taskkill',['/pid',String(p.pid),'/T','/F']);process.exit(code)}
 process.on('SIGINT',()=>shutdown(0));
 
-run('api','api','dev');  // restarts itself when the API code changes, like the web server does
 const lan=process.argv.includes('--lan');
-run('web','web',lan?'start:lan':'start');
+if(lan){
+ // Other computers: compiled screen + small static server (scripts/serve.mjs). Never `ng serve`:
+ // the Vite dev server compiles code on request and was used for remote code execution.
+ console.log('Compilando a tela (1-2 min)...');
+ if(spawnSync('npm run build',{cwd:path.join(root,'web'),shell:true,stdio:'inherit'}).status){console.error('Falha ao compilar a tela.');process.exit(1)}
+ run('api','api','start');
+ const web=spawn(process.execPath,[path.join(root,'scripts','serve.mjs')],{cwd:root});
+ for(const s of [web.stdout,web.stderr])s.on('data',d=>{process.stdout.write(String(d).replace(/^(?=.)/gm,'[web] '));if(!opened)openBrowser()});
+ web.on('exit',code=>{console.log(`[web] encerrado (${code})`);shutdown(code||0)});
+ children.push(web);
+}else{
+ run('api','api','dev');  // restarts itself when the API code changes, like the web server does
+ run('web','web','start'); // ng serve only on 127.0.0.1
+}
 if(lan){
  // Skip virtual adapters (VirtualBox, Hyper-V/WSL, VMware): other PCs cannot reach those addresses.
  const ips=Object.entries(os.networkInterfaces()).filter(([name])=>!/virtualbox|vethernet|vmware|wsl|loopback|docker/i.test(name)).flatMap(([,list])=>list||[]).filter(i=>i.family==='IPv4'&&!i.internal&&!/^(192\.168\.56\.|169\.254\.)/.test(i.address)).map(i=>i.address); // 192.168.56.x = VirtualBox host-only default

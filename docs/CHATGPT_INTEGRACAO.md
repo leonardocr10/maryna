@@ -71,7 +71,7 @@ Segurança:
 - **Desconectar ChatGPT** no painel revoga tudo.
 
 ### Como habilitar (só com autorização da psicóloga responsável e revisão de segurança, regra 6 do AGENTS.md)
-1. Publique o site (porta 9091) em HTTPS. Use um proxy reverso com certificado ou um túnel HTTPS. A API continua só em 127.0.0.1, acessada pelo proxy do site (`/api` e `/.well-known`). Com `ng serve`, use `npm run dev:lan` ou acrescente o domínio em `allowedHosts`.
+1. Publique o site (porta 9091) em HTTPS. Use um proxy reverso com certificado ou um túnel HTTPS. A API continua só em 127.0.0.1, acessada pelo proxy do site (`/api` e `/.well-known`). Publique com `npm run dev:lan` (ou `iniciar.bat`), que compila a tela e a serve com `scripts/serve.mjs`. Nunca exponha o `ng serve` (servidor de desenvolvimento Vite) a outros computadores: ele já foi usado para executar comandos no servidor.
 2. Em `api/.env`:
    ```
    CHATGPT_MCP_ENABLED=true
